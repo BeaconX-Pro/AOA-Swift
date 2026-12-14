@@ -1,154 +1,281 @@
-# MK BeaconX Pro AC Tag iOS SDK（Swift）
+# MK BeaconX Pro AC Tag iOS SDK (Swift)
 
-本仓库包含两个部分：
+Swift SDK and example application for the **MK BeaconX Pro AC Tag (BXP-A-C / Quuppa)** Bluetooth beacons.
 
-| 目录 | 说明 |
+This repository contains two parts:
+
+| Path | Description |
 | --- | --- |
-| `MKBeaconXProACTagApp.xcodeproj` / `MKBeaconXProACTagApp/` | 可直接运行、可调试的 Xcode 示例工程，包含扫描、连接、Slot 配置、三轴传感器、省电配置、快捷开关、设置、DFU 等全部功能页面 |
-| `SDK/` | 独立可交付给客户的 Swift Package，只包含设备通信与协议解析，不含任何业务 UI |
+| `MKBeaconXProACTagApp.xcodeproj` / `MKBeaconXProACTagApp/` | A ready-to-run, debuggable Xcode example app with the complete feature set: scanning, connection, slot (advertising) configuration, 3-axis accelerometer, power saving, quick switch, settings, device information and DFU |
+| `SDK/` | A standalone Swift Package that only contains device communication and protocol parsing, with no business UI. This is the part delivered to customers |
 
-原始 Objective-C 工程 `MKBeaconXProACTag` 已一比一转换为 Swift，功能、协议命令、校验规则、读写顺序、文案、布局与资源保持一致；CTMediator / Target 相关代码按要求未做转换。
+The SDK is a one-to-one Swift port of the original Objective-C module: protocol commands, validation rules, read/write ordering, UI strings, layouts and image assets are preserved. Only the CTMediator / Target routing layer was intentionally left out.
 
-## 一、运行示例工程
+- Repository: <https://github.com/BeaconX-Pro/AOA-Swift>
+- SDK source: `SDK/Sources/MKBeaconXProACTag`
+- Minimum iOS version: iOS 18.0, Xcode 16 or later
 
-1. 用 Xcode 打开 `MKBeaconXProACTagApp.xcodeproj`；
-2. 选择 `MKBeaconXProACTagApp` scheme 和任意 iOS 18+ 真机；
-3. 蓝牙扫描需要真机，模拟器可正常启动但搜不到设备。
+## Requirements
 
-工程使用 Swift Package Manager 依赖以下基础库，首次打开会自动拉取：
+| Item | Version |
+| --- | --- |
+| iOS | 18.0+ |
+| Xcode | 16.0+ |
+| Swift | 6.0 |
 
-- MKBaseSwiftModule 1.1.2+
-- MKSwiftBleModule 1.1.3+
-- MKSwiftCustomUI 1.0.10+
-- MKSwiftBeaconXCustomUI 1.0.0+
-- SnapKit 5.6.0+
-- IQKeyboardManagerSwift 7.0.0+（键盘避让与点击空白收起）
-- NordicDFU 4.16.0+（固件升级页面）
+## 1. Run the example app
 
-## 二、SDK 接入（客户）
+1. Open `MKBeaconXProACTagApp.xcodeproj` in Xcode.
+2. Select the `MKBeaconXProACTagApp` scheme and any iOS 18+ device.
+3. Bluetooth scanning requires a real device. The app launches on the Simulator, but no beacon can be discovered there.
 
-SDK 源码位于 `SDK/Sources/MKBeaconXProACTag`，运行环境 iOS 18+、Xcode 16+。
+The example app uses Swift Package Manager. All dependencies are resolved automatically on first open:
 
-### 方式 1：Swift Package Manager（推荐）
+| Package | Version |
+| --- | --- |
+| MKBaseSwiftModule | 1.1.2+ |
+| MKSwiftBleModule | 1.1.3+ |
+| MKSwiftCustomUI | 1.0.10+ |
+| MKSwiftBeaconXCustomUI | 1.0.0+ |
+| SnapKit | 5.6.0+ |
+| IQKeyboardManagerSwift | 7.0.0+ |
+| NordicDFU | 4.16.0+ |
 
-把 `SDK` 目录作为本地 package 加入客户工程：
+## 2. Add the SDK to your app
+
+The repository exposes the SDK at its root, so the whole repository can be used as a Swift Package dependency directly.
+
+### Option A: Xcode
+
+1. Select **File > Add Package Dependencies…**.
+2. Enter the repository URL:
+
+   ```
+   https://github.com/BeaconX-Pro/AOA-Swift.git
+   ```
+
+3. Add the **MKBeaconXProACTag** product to your app target.
+
+### Option B: Package.swift
 
 ```swift
-.package(path: "../SDK")
+dependencies: [
+    .package(url: "https://github.com/BeaconX-Pro/AOA-Swift.git", branch: "main")
+],
+targets: [
+    .target(
+        name: "YourApp",
+        dependencies: [
+            .product(name: "MKBeaconXProACTag", package: "AOA-Swift")
+        ]
+    )
+]
 ```
 
-或把 `SDK` 目录推送到客户可访问的 Git 仓库后：
+Pin to a release tag once available:
 
 ```swift
-.package(url: "https://your-git-host/MKBeaconXProACTag.git", from: "1.0.0")
+.package(url: "https://github.com/BeaconX-Pro/AOA-Swift.git", from: "1.0.0")
 ```
 
-SDK 只依赖一个基础库，客户工程需同时加入：
+The SDK has a single external dependency, which Swift Package Manager resolves for you:
 
 ```swift
 .package(url: "https://github.com/MOKO-iOS-Base-Library/MKSwiftBleModule.git", from: "1.1.3")
 ```
 
-### 方式 2：源码方式
+### Option C: Source files
 
-把 `SDK/Sources/MKBeaconXProACTag` 整个目录拖入客户工程 target，并同样通过 SPM 引入 `MKSwiftBleModule`。
+Copy `SDK/Sources/MKBeaconXProACTag` into your project and add `MKSwiftBleModule` through Swift Package Manager as shown above.
 
-### Info.plist 权限
+### Bluetooth permissions
+
+Add the following keys to your `Info.plist`:
 
 ```xml
 <key>NSBluetoothAlwaysUsageDescription</key>
-<string>需要蓝牙与设备通信</string>
+<string>Your app needs Bluetooth to communicate with the device.</string>
 <key>NSBluetoothPeripheralUsageDescription</key>
-<string>需要蓝牙与设备通信</string>
+<string>Your app needs Bluetooth to communicate with the device.</string>
 ```
 
-## 三、SDK 使用流程
+## 3. Use the SDK
 
-### 1. 扫描
+### 3.1 Scan for devices
 
 ```swift
 import MKBeaconXProACTag
 
 MKBXACCentralManager.shared.delegate = self
+MKBXACCentralManager.shared.startScan()
 
 func mk_bxa_receiveBeacon(_ beacon: MKBXACBaseBeacon) {
-    // beacon 为已解析的单条广播帧，按 frameType 区分参数信息帧、三轴帧、用户数据帧、产测帧、Quuppa 帧
+    // One parsed advertising frame per callback.
+    // Use beacon.frameType to distinguish:
+    // .paramInfoPosition, .triaxialData, .userDataPosition,
+    // .productionTest, .quuppa
 }
 ```
 
-### 2. 连接
+Beacon frame types:
+
+| `frameType` | Class | Content |
+| --- | --- | --- |
+| `.paramInfoPosition` | `MKBXACParamInfoPositionBeacon` | Adv channel, interval, Tx power, battery, alarm status |
+| `.triaxialData` | `MKBXACTriaxialDataBeacon` | X / Y / Z acceleration in mg |
+| `.userDataPosition` | `MKBXACUserDataPositionBeacon` | Temperature, alarm count |
+| `.productionTest` | `MKBXACProductionTestBeacon` | Voltage, MAC address, adv channel, interval, Tx power |
+| `.quuppa` | `MKBXACQuuppaBeacon` | Device type, MAC address |
+
+### 3.2 Connect
 
 ```swift
-// 需要密码
+// Device protected by a connection password
 MKBXACCentralManager.shared.connect(peripheral: peripheral, password: "123456") { peripheral in
-    // 连接成功
+    // Connected and authenticated
 } failedBlock: { error in
-    // 连接失败
+    // Connection or password failure
 }
 
-// 不需要密码
+// Device without a connection password
 MKBXACCentralManager.shared.connect(peripheral: peripheral) { peripheral in
-    // 连接成功
+    // Connected
 } failedBlock: { error in
-    // 连接失败
+    // Connection failure
 }
 ```
 
-连接前可调用 `readNeedPassword(peripheral:sucBlock:failedBlock:)` 判断设备是否开启了连接密码校验。
+To check whether a password is required before connecting:
 
-### 3. 读取数据
+```swift
+MKBXACCentralManager.shared.readNeedPassword(peripheral: peripheral) { result in
+    // "00" means no password is required, any other value means a password is required
+    let state = result["state"] as? String
+} failedBlock: { error in
+}
+```
 
-`MKBXACInterface` 提供 19 个读取接口，例如：
+Connection status changes are broadcast through `Notification.Name.mk_bxa_peripheralConnectStateChanged`; the reason of a device-initiated disconnect is delivered with `Notification.Name.mk_bxa_deviceDisconnectType` (`type` is `01` password timeout, `02` password changed, `03` factory reset, `04` power off).
+
+### 3.3 Read data
+
+`MKBXACInterface` provides 19 read APIs, for example:
 
 ```swift
 MKBXACInterface.bxa_readMacAddress { result in
-    // result 为设备回传的数据
+    let mac = (result as? [String: Any])?["result"] as? [String: Any]
 } failedBlock: { error in
 }
 ```
 
-### 4. 配置设备
+Available read APIs:
 
-`MKBXACInterface` 的配置扩展提供 13 个配置接口，例如：
+| API | Description |
+| --- | --- |
+| `bxa_readDeviceModel` | Product model |
+| `bxa_readProductionDate` | Manufacture date |
+| `bxa_readFirmware` | Firmware version |
+| `bxa_readHardware` | Hardware version |
+| `bxa_readSoftware` | Software version (used to detect Quuppa devices, `BXP-A-QH`) |
+| `bxa_readManufacturer` | Manufacturer |
+| `bxa_readMacAddress` | MAC address |
+| `bxa_readThreeAxisDataParams` | Sampling rate, gravity range, motion threshold |
+| `bxa_readTurnOffByButtonStatus` | Turn off by button |
+| `bxa_readTriggerLEDIndicatorStatus` | LED indicator on trigger |
+| `bxa_readBatteryVoltage` | Battery voltage (mV) |
+| `bxa_readNormalAdvModeParam` | Normal advertising parameters |
+| `bxa_readButtonTriggerAdvModeParam` | Button-triggered advertising parameters |
+| `bxa_readStaticTriggerTime` | Power saving wait time |
+| `bxa_readResetByButtonStatus` | Reset by button |
+| `bxa_readSensorType` | Sensor capabilities |
+| `bxa_readNFCButtonTriggerADVStatus` | NFC / button triggered connectable test advertising |
+| `bxa_readQuuppaAdvModeParam` | Quuppa slot parameters |
+| `bxa_readPasswordVerification` | Whether connection password verification is enabled |
+
+### 3.4 Configure the device
+
+The configuration extension of `MKBXACInterface` provides 13 APIs, for example:
 
 ```swift
 MKBXACInterface.bxa_configNormalAdvModeParam(model) {
-    // 配置成功
+    // Configuration succeeded
 } failedBlock: { error in
 }
 ```
 
-正常广播与按键触发广播的参数对象分别实现 `MKBXACNormalAdvModeParamProtocol` 与 `MKBXACButtonTriggerAdvModeParamProtocol`。
+`model` must conform to `MKBXACNormalAdvModeParamProtocol`. Button-triggered advertising uses `MKBXACButtonTriggerAdvModeParamProtocol`.
 
-### 5. 三轴数据
+Available configuration APIs:
+
+| API | Description |
+| --- | --- |
+| `bxa_configThreeAxisDataParams` | Sampling rate, gravity range, motion threshold |
+| `bxa_configPowerOff` | Power off the device |
+| `bxa_factoryReset` | Restore factory settings |
+| `bxa_configTurnOffByButtonStatus` | Turn off by button |
+| `bxa_configTriggerLEDIndicatorStatus` | LED indicator on trigger |
+| `bxa_configNormalAdvModeParam` | Normal advertising parameters |
+| `bxa_configButtonTriggerAdvModeParam` | Button-triggered advertising parameters |
+| `bxa_configStaticTriggerTime` | Power saving wait time |
+| `bxa_configResetByButtonStatus` | Reset by button |
+| `bxa_configNFCButtonTriggerADVStatus` | NFC / button triggered connectable test advertising |
+| `bxa_configQuuppaAdvModeParam` | Quuppa slot parameters |
+| `bxa_configConnectPassword` | Change the connection password (max 16 characters) |
+| `bxa_configPasswordVerification` | Enable or disable password verification |
+
+### 3.5 3-axis data
 
 ```swift
-// 开启/关闭三轴数据上报
+// Enable or disable the accelerometer stream
 MKBXACCentralManager.shared.notifyThreeAxisData(true)
 
-// 数据通过通知回传：xData / yData / zData 均为字符串
-NotificationCenter.default.addObserver(self,
-                                       selector: #selector(receiveThreeAxisData(_:)),
-                                       name: .mk_bxa_receiveThreeAxisData,
-                                       object: nil)
+// Values are delivered as strings in mg
+NotificationCenter.default.addObserver(
+    self,
+    selector: #selector(receiveThreeAxisData(_:)),
+    name: .mk_bxa_receiveThreeAxisData,
+    object: nil
+)
 ```
 
-### 6. DFU 升级
+### 3.6 DFU
 
-设备使用 Nordic DFU 协议，示例工程 `Functions/UpdatePage` 基于 `NordicDFU` 演示完整升级流程（选择文件、进度、成功/失败回调、升级完成后的中心管理器重建）。该逻辑依赖 App 层文件选择与进度展示，因此不在 SDK 内，可按 `MKBXACDFUModule.swift` 复用。
+The device uses the Nordic DFU protocol. The example app (`Functions/UpdatePage`) demonstrates the complete flow: file selection, progress reporting, success/failure handling and re-creating the central manager after the upgrade. It is based on `NordicDFU` and depends on app-level file pickers and UI, therefore it is not part of the SDK. Reuse `MKBXACDFUModule.swift` from the example app if needed.
 
-## 四、SDK 目录说明
+## 4. SDK files
 
-| 文件 | 职责 |
+| File | Responsibility |
 | --- | --- |
-| `MKBXACCentralManager.swift` | 全局管理中心：蓝牙状态、扫描、连接、断开、密码校验、三轴通知 |
-| `MKBXACInterface.swift` | 设备数据读取接口（19 个） |
-| `MKBXACInterfaceConfig.swift` | 设备配置接口（13 个） |
-| `MKBXACBaseBeacon.swift` | 广播数据模型（参数信息帧 / 三轴帧 / 用户数据帧 / 产测帧 / Quuppa 帧） |
-| `MKBXACSDKDataAdopter.swift` | 广播与回包数据解析、命令拼装 |
-| `MKBXACOperation.swift` / `MKBXACTaskAdopter.swift` | 串行任务与超时控制、回包解析 |
-| `MKBXACPeripheral.swift` / `CBPeripheral+MKBXACAdd.swift` | 特征读写封装 |
-| `MKBXACOperationID.swift` | 34 个任务 ID |
-| `MKBXACSDKDefines.swift` | 协议、枚举、代理 |
+| `MKBXACCentralManager.swift` | Global manager: Bluetooth state, scanning, connection, disconnection, password verification, 3-axis notification |
+| `MKBXACInterface.swift` | Device data read APIs (19) |
+| `MKBXACInterfaceConfig.swift` | Device configuration APIs (13) |
+| `MKBXACBaseBeacon.swift` | Advertising models (param info, 3-axis, user data, production test, Quuppa) |
+| `MKBXACSDKDataAdopter.swift` | Advertising/response parsing and command building |
+| `MKBXACOperation.swift` / `MKBXACTaskAdopter.swift` | Serial task queue, timeout handling and response parsing |
+| `MKBXACPeripheral.swift` / `CBPeripheral+MKBXACAdd.swift` | Characteristic read/write wrappers |
+| `MKBXACOperationID.swift` | 34 task identifiers |
+| `MKBXACSDKDefines.swift` | Protocols, enums and delegate definitions |
 
-`ConnectManager`、`Functions`、`Expand`、`Resources` 属于示例 App，不随 SDK 交付。
+## 5. Example app structure
+
+| Path | Description |
+| --- | --- |
+| `ConnectManager/` | Connection sequence and device capability detection |
+| `Functions/ScanPage` | Scanning, filtering and advertising frame parsing |
+| `Functions/SlotConfigPage` | Normal / button-triggered / Quuppa advertising configuration |
+| `Functions/AccelerationPage` | 3-axis accelerometer configuration and live data |
+| `Functions/PowerConfigPage` | Power saving configuration |
+| `Functions/QuickSwitchPage` | Quick switches (password verification, LED, reset, NFC, power off) |
+| `Functions/SettingPage` | Settings list, password, reset, DFU entry |
+| `Functions/DeviceInfoPage` | Device information |
+| `Functions/UpdatePage` | Nordic DFU file selection and upgrade |
+| `Functions/AboutPage` | About page |
+| `Functions/TabBarPage` | Main tab bar |
+| `Expand/`, `Resources/` | Image helper, thread-safe value boxes, PNG assets |
+
+`ConnectManager`, `Functions`, `Expand` and `Resources` belong to the example app and are not delivered as part of the SDK.
+
+## 6. Notes
+
+- Bluetooth scanning, connection, password verification, the 3-axis stream and the Nordic DFU upgrade must be validated on a real device.
+- Quuppa-specific features (turn off / reset by button, NFC triggered test advertising, two-slot advertising parameters) are only available when `MKBXACConnectManager.shared.isQuuppa` is `true` in the example app, which is determined by reading the software version.
