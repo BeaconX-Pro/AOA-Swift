@@ -1,15 +1,10 @@
 # MK BeaconX Pro AC Tag iOS SDK (Swift)
 
-Swift SDK and example application for the **MK BeaconX Pro AC Tag (BXP-A-C / Quuppa)** Bluetooth beacons.
+Swift SDK for the **MK BeaconX Pro AC Tag (BXP-A-C / Quuppa)** Bluetooth beacons.
 
-This repository contains two parts:
+`SDK/` is a standalone Swift Package that only contains device communication and protocol parsing, with no business UI.
 
-| Path | Description |
-| --- | --- |
-| `MKBeaconXProACTagApp.xcodeproj` / `MKBeaconXProACTagApp/` | A ready-to-run, debuggable Xcode example app with the complete feature set: scanning, connection, slot (advertising) configuration, 3-axis accelerometer, power saving, quick switch, settings, device information and DFU |
-| `SDK/` | A standalone Swift Package that only contains device communication and protocol parsing, with no business UI. This is the part delivered to customers |
-
-The SDK is a one-to-one Swift port of the original Objective-C module: protocol commands, validation rules, read/write ordering, UI strings, layouts and image assets are preserved. Only the CTMediator / Target routing layer was intentionally left out.
+The SDK is a one-to-one Swift port of the original Objective-C module: protocol commands, validation rules, read/write ordering and protocol strings are preserved. Only the CTMediator / Target routing layer was intentionally left out.
 
 - Repository: <https://github.com/BeaconX-Pro/AOA-Swift>
 - SDK source: `SDK/Sources/MKBeaconXProACTag`
@@ -23,29 +18,9 @@ The SDK is a one-to-one Swift port of the original Objective-C module: protocol 
 | Xcode | 16.0+ |
 | Swift | 6.0 |
 
-## 1. Run the example app
-
-1. Open `MKBeaconXProACTagApp.xcodeproj` in Xcode.
-2. Select the `MKBeaconXProACTagApp` scheme and any iOS 18+ device.
-3. Bluetooth scanning requires a real device. The app launches on the Simulator, but no beacon can be discovered there.
-
-The example app uses Swift Package Manager. All dependencies are resolved automatically on first open:
-
-| Package | Version |
-| --- | --- |
-| MKBaseSwiftModule | 1.1.2+ |
-| MKSwiftBleModule | 1.1.3+ |
-| MKSwiftCustomUI | 1.0.10+ |
-| MKSwiftBeaconXCustomUI | 1.0.0+ |
-| SnapKit | 5.6.0+ |
-| IQKeyboardManagerSwift | 7.0.0+ |
-| NordicDFU | 4.16.0+ |
-
-## 2. Add the SDK to your app
+## 1. Add the SDK to your app
 
 The repository exposes the SDK at its root, so the whole repository can be used as a Swift Package dependency directly. The package manifest defines a single library product (`MKBeaconXProACTag`), so adding the dependency loads the SDK only.
-
-The example app (`MKBeaconXProACTagApp`) is only used for demonstration, it is not part of the package and will never be compiled into your dependencies.
 
 ### Option A: Xcode
 
@@ -101,9 +76,9 @@ Add the following keys to your `Info.plist`:
 <string>Your app needs Bluetooth to communicate with the device.</string>
 ```
 
-## 3. Use the SDK
+## 2. Use the SDK
 
-### 3.1 Scan for devices
+### 2.1 Scan for devices
 
 ```swift
 import MKBeaconXProACTag
@@ -129,7 +104,7 @@ Beacon frame types:
 | `.productionTest` | `MKBXACProductionTestBeacon` | Voltage, MAC address, adv channel, interval, Tx power |
 | `.quuppa` | `MKBXACQuuppaBeacon` | Device type, MAC address |
 
-### 3.2 Connect
+### 2.2 Connect
 
 ```swift
 // Device protected by a connection password
@@ -159,9 +134,9 @@ MKBXACCentralManager.shared.readNeedPassword(peripheral: peripheral) { result in
 
 Connection status changes are broadcast through `Notification.Name.mk_bxa_peripheralConnectStateChanged`; the reason of a device-initiated disconnect is delivered with `Notification.Name.mk_bxa_deviceDisconnectType` (`type` is `01` password timeout, `02` password changed, `03` factory reset, `04` power off).
 
-### 3.3 Read data
+### 2.3 Read data
 
-`MKBXACInterface` provides 19 read APIs, for example:
+`MKBXACInterface` provides 19 read APIs, for instance:
 
 ```swift
 MKBXACInterface.bxa_readMacAddress { result in
@@ -194,9 +169,9 @@ Available read APIs:
 | `bxa_readQuuppaAdvModeParam` | Quuppa slot parameters |
 | `bxa_readPasswordVerification` | Whether connection password verification is enabled |
 
-### 3.4 Configure the device
+### 2.4 Configure the device
 
-The configuration extension of `MKBXACInterface` provides 13 APIs, for example:
+The configuration extension of `MKBXACInterface` provides 13 APIs, for instance:
 
 ```swift
 MKBXACInterface.bxa_configNormalAdvModeParam(model) {
@@ -225,7 +200,7 @@ Available configuration APIs:
 | `bxa_configConnectPassword` | Change the connection password (max 16 characters) |
 | `bxa_configPasswordVerification` | Enable or disable password verification |
 
-### 3.5 3-axis data
+### 2.5 3-axis data
 
 ```swift
 // Enable or disable the accelerometer stream
@@ -240,11 +215,11 @@ NotificationCenter.default.addObserver(
 )
 ```
 
-### 3.6 DFU
+### 2.6 DFU
 
-The device uses the Nordic DFU protocol. The example app (`Functions/UpdatePage`) demonstrates the complete flow: file selection, progress reporting, success/failure handling and re-creating the central manager after the upgrade. It is based on `NordicDFU` and depends on app-level file pickers and UI, therefore it is not part of the SDK. Reuse `MKBXACDFUModule.swift` from the example app if needed.
+The device is upgraded through the Nordic DFU protocol, which is handled by the third-party `NordicDFU` library in the host app: select a firmware file, start the upgrade, report progress, and re-create the central manager after the device reboots. DFU is therefore not part of the SDK. After the upgrade, call `MKBXACCentralManager.sharedDealloc()` and `MKBXACCentralManager.shared.removeFromCentralList()` so the manager can be initialized again with a fresh peripheral before reconnecting.
 
-## 4. SDK files
+## 3. SDK files
 
 | File | Responsibility |
 | --- | --- |
@@ -258,26 +233,7 @@ The device uses the Nordic DFU protocol. The example app (`Functions/UpdatePage`
 | `MKBXACOperationID.swift` | 34 task identifiers |
 | `MKBXACSDKDefines.swift` | Protocols, enums and delegate definitions |
 
-## 5. Example app structure
-
-| Path | Description |
-| --- | --- |
-| `ConnectManager/` | Connection sequence and device capability detection |
-| `Functions/ScanPage` | Scanning, filtering and advertising frame parsing |
-| `Functions/SlotConfigPage` | Normal / button-triggered / Quuppa advertising configuration |
-| `Functions/AccelerationPage` | 3-axis accelerometer configuration and live data |
-| `Functions/PowerConfigPage` | Power saving configuration |
-| `Functions/QuickSwitchPage` | Quick switches (password verification, LED, reset, NFC, power off) |
-| `Functions/SettingPage` | Settings list, password, reset, DFU entry |
-| `Functions/DeviceInfoPage` | Device information |
-| `Functions/UpdatePage` | Nordic DFU file selection and upgrade |
-| `Functions/AboutPage` | About page |
-| `Functions/TabBarPage` | Main tab bar |
-| `Expand/`, `Resources/` | Image helper, thread-safe value boxes, PNG assets |
-
-`ConnectManager`, `Functions`, `Expand` and `Resources` belong to the example app and are not delivered as part of the SDK.
-
-## 6. Notes
+## 4. Notes
 
 - Bluetooth scanning, connection, password verification, the 3-axis stream and the Nordic DFU upgrade must be validated on a real device.
-- Quuppa-specific features (turn off / reset by button, NFC triggered test advertising, two-slot advertising parameters) are only available when `MKBXACConnectManager.shared.isQuuppa` is `true` in the example app, which is determined by reading the software version.
+- Quuppa-specific features (turn off / reset by button, NFC triggered test advertising, two-slot advertising parameters) are only available on Quuppa devices, which are detected by reading the software version with `bxa_readSoftware` (`BXP-A-QH`).
