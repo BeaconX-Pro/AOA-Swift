@@ -43,7 +43,9 @@ The example app uses Swift Package Manager. All dependencies are resolved automa
 
 ## 2. Add the SDK to your app
 
-The repository exposes the SDK at its root, so the whole repository can be used as a Swift Package dependency directly.
+The repository exposes the SDK at its root, so the whole repository can be used as a Swift Package dependency directly. The package manifest defines a single library product (`MKBeaconXProACTag`), so adding the dependency loads the SDK only.
+
+The example app (`MKBeaconXProACTagApp`) is only used for demonstration, it is not part of the package and will never be compiled into your dependencies.
 
 ### Option A: Xcode
 
